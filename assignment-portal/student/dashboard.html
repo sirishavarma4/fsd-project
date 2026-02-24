@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Assignment Portal</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="dashboard">
+        <div class="top-bar">
+            <a href="dashboard.html" class="logo">📚 Student Portal</a>
+            <nav>
+                <span>Welcome, <span id="studentName"></span></span>
+                <button onclick="auth.logout()" class="logout-btn">Logout</button>
+            </nav>
+        </div>
+
+        <div class="sidebar">
+            <ul>
+                <li><a href="dashboard.html" class="active">📊 Dashboard</a></li>
+                <li><a href="view-assignments.html">📖 View Assignments</a></li>
+                <li><a href="submit-assignment.html">📤 Submit Assignment</a></li>
+                <li><a href="view-grades.html">📊 View Grades</a></li>
+                <li><a href="track-deadlines.html">⏰ Track Deadlines</a></li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <h1>Student Dashboard</h1>
+            
+            <div class="stats-container">
+                <div class="stat-card">
+                    <h3>Pending Assignments</h3>
+                    <p id="pendingCount">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Submitted</h3>
+                    <p id="submittedCount">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Average Grade</h3>
+                    <p id="averageGrade">-</p>
+                </div>
+            </div>
+
+            <h2>Upcoming Deadlines</h2>
+            <div id="upcomingDeadlines" class="cards-container"></div>
+        </div>
+    </div>
+
+    <script src="../js/auth.js"></script>
+    <script src="../js/student.js"></script>
+    <script>
+        const user = auth.getCurrentUser();
+        if (user) {
+            document.getElementById('studentName').textContent = user.name;
+        }
+
+        // Load statistics
+        const pending = studentSystem.getPendingAssignments();
+        const submitted = studentSystem.getSubmittedAssignments();
+        
+        document.getElementById('pendingCount').textContent = pending.length;
+        document.getElementById('submittedCount').textContent = submitted.length;
+
+        // Calculate average grade
+        const graded = submitted.filter(s => s.marks !== null);
+        if (graded.length > 0) {
+            const avg = graded.reduce((sum, s) => sum + s.marks, 0) / graded.length;
+            document.getElementById('averageGrade').textContent = avg.toFixed(2);
+        }
+
+        // Show upcoming deadlines
+        const deadlines = studentSystem.getDeadlines()
+            .filter(d => d.status !== 'submitted')
+            .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+            .slice(0, 3);
+
+        const container = document.getElementById('upcomingDeadlines');
+        deadlines.forEach(deadline => {
+            const card = document.createElement('div');
+            card.className = `assignment-card ${deadline.isUrgent ? 'deadline-soon' : 'pending'}`;
+            card.innerHTML = `
+                <h3>${deadline.title}</h3>
+                <p>Due: ${new Date(deadline.dueDate).toLocaleDateString()}</p>
+                <p>Days left: ${deadline.daysUntilDue}</p>
+            `;
+            container.appendChild(card);
+        });
+    </script>
+</body>
+</html>

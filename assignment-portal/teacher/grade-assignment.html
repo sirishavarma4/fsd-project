@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade Assignments - Assignment Portal</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="dashboard">
+        <div class="top-bar">
+            <a href="dashboard.html" class="logo">📚 Teacher Portal</a>
+            <nav>
+                <button onclick="auth.logout()" class="logout-btn">Logout</button>
+            </nav>
+        </div>
+
+        <div class="sidebar">
+            <ul>
+                <li><a href="dashboard.html">📊 Dashboard</a></li>
+                <li><a href="upload-assignment.html">➕ Upload Assignment</a></li>
+                <li><a href="view-submissions.html">📂 View Submissions</a></li>
+                <li><a href="grade-assignment.html" class="active">📝 Grade Assignments</a></li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <h1>Grade Assignments</h1>
+            
+            <div class="search-section">
+                <input type="text" id="searchAssignment" placeholder="Search assignments...">
+                <select id="assignmentFilter">
+                    <option value="all">All Assignments</option>
+                </select>
+            </div>
+
+            <div id="ungradedSubmissions" class="submissions-list"></div>
+        </div>
+    </div>
+
+    <script src="../js/auth.js"></script>
+    <script src="../js/teacher.js"></script>
+    <script>
+        function loadUngradedSubmissions() {
+            const assignments = teacherSystem.getAssignments();
+            const container = document.getElementById('ungradedSubmissions');
+            container.innerHTML = '';
+
+            assignments.forEach(assignment => {
+                const submissions = teacherSystem.getSubmissionsForAssignment(assignment.id)
+                    .filter(s => !s.marks);
+
+                if (submissions.length > 0) {
+                    const section = document.createElement('div');
+                    section.className = 'assignment-section';
+                    section.innerHTML = `<h2>${assignment.title}</h2>`;
+                    
+                    submissions.forEach(submission => {
+                        const student = auth.users.find(u => u.id === submission.studentId);
+                        const card = document.createElement('div');
+                        card.className = 'submission-card';
+                        card.innerHTML = `
+                            <h3>${student ? student.name : 'Unknown'}</h3>
+                            <p>Submitted: ${new Date(submission.submittedAt).toLocaleString()}</p>
+                            <button onclick="gradeSubmission(${submission.id})" class="btn btn-primary">
+                                Grade This Submission
+                            </button>
+                        `;
+                        section.appendChild(card);
+                    });
+                    
+                    container.appendChild(section);
+                }
+            });
+        }
+
+        function gradeSubmission(submissionId) {
+            const marks = prompt('Enter marks (0-100):');
+            if (marks !== null && !isNaN(marks) && marks >= 0 && marks <= 100) {
+                const feedback = prompt('Enter feedback:');
+                if (feedback !== null) {
+                    const result = teacherSystem.gradeSubmission(submissionId, marks, feedback);
+                    alert(result.message);
+                    loadUngradedSubmissions();
+                }
+            } else if (marks !== null) {
+                alert('Please enter valid marks between 0 and 100');
+            }
+        }
+
+        loadUngradedSubmissions();
+    </script>
+</body>
+</html>

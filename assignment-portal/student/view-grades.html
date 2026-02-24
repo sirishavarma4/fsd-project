@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Grades - Assignment Portal</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="dashboard">
+        <div class="top-bar">
+            <a href="dashboard.html" class="logo">📚 Student Portal</a>
+            <nav>
+                <button onclick="auth.logout()" class="logout-btn">Logout</button>
+            </nav>
+        </div>
+
+        <div class="sidebar">
+            <ul>
+                <li><a href="dashboard.html">📊 Dashboard</a></li>
+                <li><a href="view-assignments.html">📖 View Assignments</a></li>
+                <li><a href="submit-assignment.html">📤 Submit Assignment</a></li>
+                <li><a href="view-grades.html" class="active">📊 View Grades</a></li>
+                <li><a href="track-deadlines.html">⏰ Track Deadlines</a></li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <h1>My Grades</h1>
+            
+            <div class="table-container">
+                <table id="gradesTable">
+                    <thead>
+                        <tr>
+                            <th>Assignment</th>
+                            <th>Submission Date</th>
+                            <th>Marks</th>
+                            <th>Feedback</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gradesBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/auth.js"></script>
+    <script>
+        function loadGrades() {
+            const assignments = JSON.parse(localStorage.getItem('assignments')) || [];
+            const submissions = JSON.parse(localStorage.getItem('submissions')) || [];
+            const currentUser = auth.getCurrentUser();
+            const tbody = document.getElementById('gradesBody');
+            
+            tbody.innerHTML = '';
+            
+            const userSubmissions = submissions.filter(s => s.studentId === currentUser.id);
+            
+            userSubmissions.forEach(submission => {
+                const assignment = assignments.find(a => a.id === submission.assignmentId);
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${assignment ? assignment.title : 'Unknown'}</td>
+                    <td>${new Date(submission.submittedAt).toLocaleDateString()}</td>
+                    <td><strong>${submission.marks ? submission.marks + '/100' : 'Not graded'}</strong></td>
+                    <td>${submission.feedback || 'No feedback yet'}</td>
+                    <td>${submission.marks ? 
+                        '<span class="status-badge green">Graded</span>' : 
+                        '<span class="status-badge yellow">Pending</span>'
+                    }</td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            if (userSubmissions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No submissions yet</td></tr>';
+            }
+        }
+        
+        loadGrades();
+    </script>
+</body>
+</html>

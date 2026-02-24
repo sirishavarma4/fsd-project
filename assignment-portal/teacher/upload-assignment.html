@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Assignment - Assignment Portal</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="dashboard">
+        <div class="top-bar">
+            <a href="dashboard.html" class="logo">📚 Teacher Portal</a>
+            <nav>
+                <button onclick="auth.logout()" class="logout-btn">Logout</button>
+            </nav>
+        </div>
+
+        <div class="sidebar">
+            <ul>
+                <li><a href="dashboard.html">📊 Dashboard</a></li>
+                <li><a href="upload-assignment.html" class="active">➕ Upload Assignment</a></li>
+                <li><a href="view-submissions.html">📂 View Submissions</a></li>
+                <li><a href="grade-assignment.html">📝 Grade Assignments</a></li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <h1>Upload New Assignment</h1>
+            
+            <div class="auth-card" style="max-width: 600px; margin: 0 auto;">
+                <form id="uploadForm">
+                    <div class="form-group">
+                        <label for="title">Assignment Title</label>
+                        <input type="text" id="title" required placeholder="e.g., Math Homework Chapter 5">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="description">Description</label>
+                        <textarea id="description" rows="4" required placeholder="Describe the assignment requirements..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="dueDate">Due Date</label>
+                        <input type="date" id="dueDate" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="file">Attachment (Optional)</label>
+                        <input type="file" id="file">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-block">Upload Assignment</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/auth.js"></script>
+    <script>
+        // Set minimum date to today
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('dueDate').min = today;
+
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+            const dueDate = document.getElementById('dueDate').value;
+            const file = document.getElementById('file').files[0];
+            const currentUser = auth.getCurrentUser();
+            
+            const assignments = JSON.parse(localStorage.getItem('assignments')) || [];
+            
+            const assignment = {
+                id: Date.now(),
+                title: title,
+                description: description,
+                dueDate: dueDate,
+                fileName: file ? file.name : null,
+                createdBy: currentUser.id,
+                createdAt: new Date().toISOString()
+            };
+            
+            assignments.push(assignment);
+            localStorage.setItem('assignments', JSON.stringify(assignments));
+            
+            alert('Assignment uploaded successfully!');
+            window.location.href = 'dashboard.html';
+        });
+    </script>
+</body>
+</html>

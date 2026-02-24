@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Submissions - Assignment Portal</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="dashboard">
+        <div class="top-bar">
+            <a href="dashboard.html" class="logo">📚 Teacher Portal</a>
+            <nav>
+                <button onclick="auth.logout()" class="logout-btn">Logout</button>
+            </nav>
+        </div>
+
+        <div class="sidebar">
+            <ul>
+                <li><a href="dashboard.html">📊 Dashboard</a></li>
+                <li><a href="upload-assignment.html">➕ Upload Assignment</a></li>
+                <li><a href="view-submissions.html" class="active">📂 View Submissions</a></li>
+                <li><a href="grade-assignment.html">📝 Grade Assignments</a></li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <h1>View Submissions</h1>
+            
+            <div class="form-group" style="max-width: 400px;">
+                <label for="assignmentSelect">Select Assignment</label>
+                <select id="assignmentSelect" onchange="loadSubmissions()">
+                    <option value="">Choose an assignment</option>
+                </select>
+            </div>
+            
+            <div id="submissionsContainer" class="table-container" style="margin-top: 20px; display: none;">
+                <h2 id="selectedAssignmentTitle"></h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Submission Date</th>
+                            <th>File</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="submissionsTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/auth.js"></script>
+    <script>
+        function loadAssignments() {
+            const assignments = JSON.parse(localStorage.getItem('assignments')) || [];
+            const currentUser = auth.getCurrentUser();
+            const select = document.getElementById('assignmentSelect');
+            
+            // Filter assignments created by this teacher
+            const teacherAssignments = assignments.filter(a => a.createdBy === currentUser.id);
+            
+            teacherAssignments.forEach(assignment => {
+                const option = document.createElement('option');
+                option.value = assignment.id;
+                option.textContent = `${assignment.title} (Due: ${new Date(assignment.dueDate).toLocaleDateString()})`;
+                select.appendChild(option);
+            });
+        }
+        
+        function loadSubmissions() {
+            const assignmentId = document.getElementById('assignmentSelect').value;
+            if (!assignmentId) return;
+            
+            const assignments = JSON.parse(localStorage.getItem('assignments')) || [];
+            const submissions = JSON.parse(localStorage.getItem('submissions')) || [];
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            
+            const assignment = assignments.find(a => a.id == assignmentId);
+            document.getElementById('selectedAssignmentTitle').textContent = assignment.title;
+            
+            const assignmentSubmissions = submissions.filter(s => s.assignmentId == assignmentId);
+            const tbody = document.getElementById('submissionsTableBody');
+            
+            tbody.innerHTML = '';
+            
+            if (assignmentSubmissions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No submissions yet</td></tr>';
+            } else {
+                assignmentSubmissions.forEach(submission => {
+                    const student = users.find(u => u.id === submission.studentId);
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${student ? student.name : 'Unknown'}</td>
+                        <td>${new Date(submission.submittedAt).toLocaleString()}</td>
+                        <td>${submission.fileName || 'No file'}</td>
+                        <td>${submission.marks ? 
+                            '<span class="status-badge green">Graded</span>' : 
+                            '<span class="status-badge yellow">Pending</span>'
+                        }</td>
+                        <td>
+                            <button onclick="gradeSubmission(${submission.id})" class="btn btn-primary btn-small">
+                                ${submission.marks ? 'View/Edit' : 'Grade'}
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+            
+            document.getElementById('submissionsContainer').style.display = 'block';
+        }
+        
+        function gradeSubmission(submissionId) {
+            // Store submission ID in sessionStorage for the grade page
+            sessionStorage.setItem('gradingSubmissionId', submissionId);
+            window.location.href = 'grade-assignment.html';
+        }
+        
+        loadAssignments();
+    </script>
+</body>
+</html>

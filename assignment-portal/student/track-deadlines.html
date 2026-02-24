@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Deadlines - Assignment Portal</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="dashboard">
+        <div class="top-bar">
+            <a href="dashboard.html" class="logo">📚 Student Portal</a>
+            <nav>
+                <button onclick="auth.logout()" class="logout-btn">Logout</button>
+            </nav>
+        </div>
+
+        <div class="sidebar">
+            <ul>
+                <li><a href="dashboard.html">📊 Dashboard</a></li>
+                <li><a href="view-assignments.html">📖 View Assignments</a></li>
+                <li><a href="submit-assignment.html">📤 Submit Assignment</a></li>
+                <li><a href="view-grades.html">📊 View Grades</a></li>
+                <li><a href="track-deadlines.html" class="active">⏰ Track Deadlines</a></li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <h1>Assignment Deadlines</h1>
+            
+            <div class="legend">
+                <span class="legend-item"><span class="color-box" style="background: #fff3f3;"></span> Due Soon (≤ 2 days)</span>
+                <span class="legend-item"><span class="color-box" style="background: #f0fff4;"></span> Submitted</span>
+                <span class="legend-item"><span class="color-box" style="background: #fffaf0;"></span> Pending</span>
+            </div>
+            
+            <div id="deadlinesContainer" class="cards-container"></div>
+        </div>
+    </div>
+
+    <script src="../js/auth.js"></script>
+    <script>
+        function loadDeadlines() {
+            const assignments = JSON.parse(localStorage.getItem('assignments')) || [];
+            const submissions = JSON.parse(localStorage.getItem('submissions')) || [];
+            const currentUser = auth.getCurrentUser();
+            const container = document.getElementById('deadlinesContainer');
+            
+            container.innerHTML = '';
+            
+            assignments.forEach(assignment => {
+                const submission = submissions.find(s => 
+                    s.assignmentId === assignment.id && s.studentId === currentUser.id
+                );
+                
+                const dueDate = new Date(assignment.dueDate);
+                const now = new Date();
+                const daysUntilDue = Math.ceil((dueDate - now) / (1000 * 60 * 60 * 24));
+                
+                let statusClass = '';
+                let statusText = '';
+                
+                if (submission) {
+                    statusClass = 'submitted';
+                    statusText = 'Submitted ✓';
+                } else if (daysUntilDue <= 2) {
+                    statusClass = 'deadline-soon';
+                    statusText = `Due in ${daysUntilDue} day${daysUntilDue === 1 ? '' : 's'}! ⚠️`;
+                } else {
+                    statusClass = 'pending';
+                    statusText = `${daysUntilDue} days remaining`;
+                }
+                
+                const card = document.createElement('div');
+                card.className = `assignment-card ${statusClass}`;
+                card.innerHTML = `
+                    <h3>${assignment.title}</h3>
+                    <p>${assignment.description}</p>
+                    <p><strong>Due Date:</strong> ${dueDate.toLocaleDateString()}</p>
+                    <p><strong>Status:</strong> ${statusText}</p>
+                    ${!submission && daysUntilDue <= 2 ? 
+                        '<p style="color: #ff4757; font-weight: bold;">⚠️ Submit immediately!</p>' : ''}
+                    ${!submission ? 
+                        `<button onclick="location.href='submit-assignment.html?id=${assignment.id}'" class="btn btn-primary">Submit Now</button>` : 
+                        ''}
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        loadDeadlines();
+    </script>
+</body>
+</html>

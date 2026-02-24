@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Assignments - Assignment Portal</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="dashboard">
+        <div class="top-bar">
+            <a href="dashboard.html" class="logo">📚 Student Portal</a>
+            <nav>
+                <button onclick="auth.logout()" class="logout-btn">Logout</button>
+            </nav>
+        </div>
+
+        <div class="sidebar">
+            <ul>
+                <li><a href="dashboard.html">📊 Dashboard</a></li>
+                <li><a href="view-assignments.html" class="active">📖 View Assignments</a></li>
+                <li><a href="submit-assignment.html">📤 Submit Assignment</a></li>
+                <li><a href="view-grades.html">📊 View Grades</a></li>
+                <li><a href="track-deadlines.html">⏰ Track Deadlines</a></li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <h1>All Assignments</h1>
+            <div id="assignmentsContainer" class="cards-container"></div>
+        </div>
+    </div>
+
+    <script src="../js/auth.js"></script>
+    <script src="../js/student.js"></script>
+    <script>
+        function loadAssignments() {
+            const assignments = JSON.parse(localStorage.getItem('assignments')) || [];
+            const submissions = JSON.parse(localStorage.getItem('submissions')) || [];
+            const currentUser = auth.getCurrentUser();
+            const container = document.getElementById('assignmentsContainer');
+            
+            container.innerHTML = '';
+            
+            assignments.forEach(assignment => {
+                const submitted = submissions.find(s => 
+                    s.assignmentId === assignment.id && s.studentId === currentUser.id
+                );
+                
+                const status = submitted ? 'Submitted' : 'Pending';
+                const statusClass = submitted ? 'submitted' : 'pending';
+                
+                const card = document.createElement('div');
+                card.className = `assignment-card ${statusClass}`;
+                card.innerHTML = `
+                    <h3>${assignment.title}</h3>
+                    <p>${assignment.description}</p>
+                    <p><strong>Due Date:</strong> ${new Date(assignment.dueDate).toLocaleDateString()}</p>
+                    <p><strong>Status:</strong> ${status}</p>
+                    ${!submitted ? 
+                        `<button onclick="location.href='submit-assignment.html?id=${assignment.id}'" class="btn btn-primary">Submit Now</button>` : 
+                        '<span class="status-badge green">✓ Submitted</span>'
+                    }
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        loadAssignments();
+    </script>
+</body>
+</html>

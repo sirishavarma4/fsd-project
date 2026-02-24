@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard - Assignment Portal</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="dashboard">
+        <div class="top-bar">
+            <a href="dashboard.html" class="logo">📚 Teacher Portal</a>
+            <nav>
+                <span>Welcome, <span id="teacherName"></span></span>
+                <button onclick="auth.logout()" class="logout-btn">Logout</button>
+            </nav>
+        </div>
+
+        <div class="sidebar">
+            <ul>
+                <li><a href="dashboard.html" class="active">📊 Dashboard</a></li>
+                <li><a href="upload-assignment.html">➕ Upload Assignment</a></li>
+                <li><a href="view-submissions.html">📂 View Submissions</a></li>
+                <li><a href="grade-assignment.html">📝 Grade Assignments</a></li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <h1>Teacher Dashboard</h1>
+            
+            <div class="stats-container">
+                <div class="stat-card">
+                    <h3>Total Assignments</h3>
+                    <p id="totalAssignments">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Pending Grading</h3>
+                    <p id="pendingGrading">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Students</h3>
+                    <p id="totalStudents">0</p>
+                </div>
+            </div>
+
+            <h2>Recent Assignments</h2>
+            <div id="recentAssignments" class="cards-container"></div>
+        </div>
+    </div>
+
+    <script src="../js/auth.js"></script>
+    <script src="../js/teacher.js"></script>
+    <script>
+        // Display teacher name
+        const user = auth.getCurrentUser();
+        if (user) {
+            document.getElementById('teacherName').textContent = user.name;
+        }
+
+        // Load statistics
+        const assignments = teacherSystem.getAssignments();
+        document.getElementById('totalAssignments').textContent = assignments.length;
+
+        // Show recent assignments
+        const recentContainer = document.getElementById('recentAssignments');
+        assignments.slice(0, 3).forEach(assignment => {
+            const card = document.createElement('div');
+            card.className = 'assignment-card';
+            card.innerHTML = `
+                <h3>${assignment.title}</h3>
+                <p>Due: ${new Date(assignment.dueDate).toLocaleDateString()}</p>
+                <p>Submissions: ${teacherSystem.getSubmissionsForAssignment(assignment.id).length}</p>
+            `;
+            recentContainer.appendChild(card);
+        });
+    </script>
+</body>
+</html>
